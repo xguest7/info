@@ -3,12 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>정보능력 수업자료</title>
+<title>수업자료실</title>
 <style>
   :root {
     --navy: #0B3B4A;
     --teal: #0F7C7A;
-    --coral: #E4572E;
     --mist: #EEF5F4;
     --ink: #1B2631;
     --gray: #6B7A86;
@@ -22,19 +21,36 @@
     display: flex;
     flex-direction: column;
   }
-  header {
-    background: var(--navy);
-    color: #fff;
-    padding: 40px 24px 36px;
-  }
   .wrap { max-width: 1100px; margin: 0 auto; width: 100%; }
+
+  header { background: var(--navy); color: #fff; padding: 40px 24px 28px; }
   header .eyebrow { color: #F2A93B; font-weight: 700; font-size: 15px; margin-bottom: 8px; }
   header h1 { font-size: 34px; margin-bottom: 8px; }
   header p { color: #A9D2C6; font-size: 16px; }
 
+  /* 분류 탭 */
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 24px; }
+  .tab {
+    border: 1px solid rgba(255,255,255,0.35);
+    background: transparent;
+    color: #fff;
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 15px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .tab:hover { background: rgba(255,255,255,0.1); }
+  .tab.active { background: #fff; color: var(--navy); font-weight: 700; border-color: #fff; }
+
   main { flex: 1; padding: 32px 24px 48px; }
 
-  /* 자료 목록 */
+  .group { margin-bottom: 36px; }
+  .group-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .group-head .dot { width: 14px; height: 14px; border-radius: 50%; }
+  .group-head h2 { font-size: 22px; color: var(--navy); }
+  .group-head span { color: var(--gray); font-size: 14px; }
+
   .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
   .card {
     background: #fff;
@@ -45,8 +61,17 @@
     flex-direction: column;
     gap: 10px;
   }
-  .card h2 { font-size: 19px; color: var(--navy); }
+  .tag {
+    align-self: flex-start;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+  .card h3 { font-size: 19px; color: var(--navy); }
   .card p { font-size: 14px; color: var(--gray); line-height: 1.5; flex: 1; }
+
   .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
   .btn {
     border: none;
@@ -66,21 +91,38 @@
   .btn-ghost { background: var(--mist); color: var(--navy); }
   .btn-ghost:hover { background: #dcebe8; }
 
-  /* PDF 뷰어 */
-  .viewer { display: none; margin-top: 28px; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-  .viewer.open { display: block; }
-  .viewer-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    padding: 14px 18px; border-bottom: 1px solid #e2ebea;
+  /* PDF 보기 창 (화면 위에 띄움) */
+  .modal {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(11, 30, 40, 0.75);
+    z-index: 100;
+    padding: 24px;
   }
-  .viewer-bar strong { color: var(--navy); font-size: 17px; }
-  .viewer iframe { width: 100%; height: 80vh; border: 0; display: block; background: #525659; }
+  .modal.open { display: flex; }
+  .modal-box {
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 12px 18px; border-bottom: 1px solid #e2ebea;
+  }
+  .modal-bar strong { color: var(--navy); font-size: 17px; }
+  .modal iframe { flex: 1; width: 100%; border: 0; background: #525659; }
 
   footer { text-align: center; color: var(--gray); font-size: 13px; padding: 20px; }
 
   @media (max-width: 600px) {
     header h1 { font-size: 26px; }
-    .viewer iframe { height: 70vh; }
+    .modal { padding: 0; }
+    .modal-box { border-radius: 0; }
   }
 </style>
 </head>
@@ -88,79 +130,164 @@
 
 <header>
   <div class="wrap">
-    <div class="eyebrow">NCS 직업기초능력 · 소양교과</div>
-    <h1>정보능력 수업자료</h1>
-    <p>버튼을 누르면 수업자료(PDF)를 바로 볼 수 있습니다.</p>
+    <div class="eyebrow">직업기초능력 · 정보능력 교육</div>
+    <h1>수업자료실</h1>
+    <p>보고 싶은 자료의 <b>자료 보기</b> 버튼을 누르세요.</p>
+    <div class="tabs" id="tabs"></div>
   </div>
 </header>
 
 <main>
-  <div class="wrap">
-    <div class="list" id="list"></div>
-
-    <section class="viewer" id="viewer">
-      <div class="viewer-bar">
-        <strong id="viewerTitle"></strong>
-        <div class="btns">
-          <a class="btn btn-ghost" id="newTab" target="_blank" rel="noopener">새 창으로 열기</a>
-          <a class="btn btn-ghost" id="download" download>다운로드</a>
-          <button class="btn btn-ghost" id="closeBtn" type="button">닫기 ✕</button>
-        </div>
-      </div>
-      <iframe id="pdfFrame" title="PDF 보기"></iframe>
-    </section>
-  </div>
+  <div class="wrap" id="groups"></div>
 </main>
 
-<footer>정보능력 학습자용 가이드북 기반 수업자료</footer>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <div class="modal-bar">
+      <strong id="modalTitle"></strong>
+      <div class="btns">
+        <a class="btn btn-ghost" id="newTab" target="_blank" rel="noopener">새 창으로 열기</a>
+        <a class="btn btn-ghost" id="download" download>다운로드</a>
+        <button class="btn btn-ghost" id="closeBtn" type="button">닫기 ✕</button>
+      </div>
+    </div>
+    <iframe id="pdfFrame" title="PDF 보기"></iframe>
+  </div>
+</div>
+
+<footer>본 교육자료는 강사의 기획 및 검토를 바탕으로 Claude AI를 활용하여 제작되었습니다</footer>
 
 <script>
   /* ============================================================
      ▼ 여기만 수정하세요 ▼
-     - file: 이 HTML 파일과 같은 폴더에 넣은 PDF 파일 이름
-     - 자료를 더 올리려면 { ... } 한 묶음을 복사해서 추가하면 됩니다.
+
+     CATEGORIES : 분류(묶음). 새 분류를 만들려면 한 줄 추가
+     MATERIALS  : 자료 목록. 자료를 추가하려면 { ... } 한 묶음을 복사해서 추가
+       - category : 위 CATEGORIES의 id
+       - file     : 이 HTML 파일과 같은 폴더에 넣은 PDF 파일 이름 (정확히 같아야 함)
      ============================================================ */
+  const CATEGORIES = [
+    { id: "info",     name: "정보능력",     desc: "NCS 직업기초능력",        color: "#0F7C7A" },
+    { id: "ai",       name: "AI",           desc: "인공지능 이해와 활용",    color: "#E4572E" },
+    { id: "internet", name: "인터넷",       desc: "인터넷·네트워크 기초",    color: "#3D6E8C" },
+    { id: "pc",       name: "컴퓨터 꿀팁",  desc: "업무에 바로 쓰는 팁",     color: "#D98E1F" }
+  ];
+
   const MATERIALS = [
     {
+      category: "info",
       title: "정보능력 수업자료",
       desc: "자료·정보·지식, 정보화 사회, 컴퓨터활용능력, 정보처리능력, 평가 대비 복습",
       file: "정보능력_수업자료.pdf"
+    },
+    {
+      category: "ai",
+      title: "AI 리터러시 교육자료",
+      desc: "AI가 무엇인지 이해하고, AI가 만든 정보를 올바르게 판단하는 법",
+      file: "AI_리터러시_교육자료.pdf"
+    },
+    {
+      category: "ai",
+      title: "AI 활용법 교육자료",
+      desc: "업무와 일상에서 AI 도구를 실제로 활용하는 방법",
+      file: "AI_활용법_교육자료.pdf"
+    },
+    {
+      category: "internet",
+      title: "인터넷·네트워크 기초 교육자료",
+      desc: "인터넷과 네트워크가 동작하는 기본 원리",
+      file: "인터넷_네트워크_기초_교육자료.pdf"
+    },
+    {
+      category: "pc",
+      title: "컴퓨터 꿀팁 교육자료",
+      desc: "알아 두면 일이 빨라지는 컴퓨터 활용 팁",
+      file: "컴퓨터_꿀팁_교육자료.pdf"
     }
   ];
   /* ============================================================ */
 
-  const list = document.getElementById("list");
-  const viewer = document.getElementById("viewer");
+  const tabs = document.getElementById("tabs");
+  const groups = document.getElementById("groups");
+  const modal = document.getElementById("modal");
   const frame = document.getElementById("pdfFrame");
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
-  MATERIALS.forEach((m) => {
-    const card = document.createElement("div");
-    card.className = "card";
+  // 분류 탭
+  function makeTab(id, label) {
+    const b = document.createElement("button");
+    b.className = "tab" + (id === "all" ? " active" : "");
+    b.type = "button";
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      tabs.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+      b.classList.add("active");
+      groups.querySelectorAll(".group").forEach((g) => {
+        g.style.display = id === "all" || g.dataset.cat === id ? "" : "none";
+      });
+    });
+    tabs.appendChild(b);
+  }
+  makeTab("all", "전체");
 
+  // 분류별 자료 카드
+  CATEGORIES.forEach((cat) => {
+    const items = MATERIALS.filter((m) => m.category === cat.id);
+    if (!items.length) return;
+    makeTab(cat.id, `${cat.name} (${items.length})`);
+
+    const group = document.createElement("section");
+    group.className = "group";
+    group.dataset.cat = cat.id;
+
+    const head = document.createElement("div");
+    head.className = "group-head";
+    const dot = document.createElement("div");
+    dot.className = "dot";
+    dot.style.background = cat.color;
     const h2 = document.createElement("h2");
-    h2.textContent = m.title;
-    const p = document.createElement("p");
-    p.textContent = m.desc || "";
+    h2.textContent = cat.name;
+    const sub = document.createElement("span");
+    sub.textContent = cat.desc;
+    head.append(dot, h2, sub);
 
-    const btns = document.createElement("div");
-    btns.className = "btns";
+    const list = document.createElement("div");
+    list.className = "list";
 
-    const view = document.createElement("button");
-    view.className = "btn btn-primary";
-    view.type = "button";
-    view.textContent = "📄 자료 보기";
-    view.addEventListener("click", () => openPdf(m));
+    items.forEach((m) => {
+      const card = document.createElement("div");
+      card.className = "card";
 
-    const down = document.createElement("a");
-    down.className = "btn btn-ghost";
-    down.href = m.file;
-    down.setAttribute("download", "");
-    down.textContent = "다운로드";
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.style.background = cat.color;
+      tag.textContent = cat.name;
 
-    btns.append(view, down);
-    card.append(h2, p, btns);
-    list.appendChild(card);
+      const h3 = document.createElement("h3");
+      h3.textContent = m.title;
+      const p = document.createElement("p");
+      p.textContent = m.desc || "";
+
+      const btns = document.createElement("div");
+      btns.className = "btns";
+      const view = document.createElement("button");
+      view.className = "btn btn-primary";
+      view.type = "button";
+      view.textContent = "📄 자료 보기";
+      view.addEventListener("click", () => openPdf(m));
+      const down = document.createElement("a");
+      down.className = "btn btn-ghost";
+      down.href = m.file;
+      down.setAttribute("download", "");
+      down.textContent = "다운로드";
+      btns.append(view, down);
+
+      card.append(tag, h3, p, btns);
+      list.appendChild(card);
+    });
+
+    group.append(head, list);
+    groups.appendChild(group);
   });
 
   function openPdf(m) {
@@ -169,19 +296,22 @@
       window.open(m.file, "_blank");
       return;
     }
-    document.getElementById("viewerTitle").textContent = m.title;
+    document.getElementById("modalTitle").textContent = m.title;
     document.getElementById("newTab").href = m.file;
     document.getElementById("download").href = m.file;
     frame.src = m.file;
-    viewer.classList.add("open");
-    viewer.scrollIntoView({ behavior: "smooth" });
+    modal.classList.add("open");
+    document.body.style.overflow = "hidden";
   }
 
-  document.getElementById("closeBtn").addEventListener("click", () => {
-    viewer.classList.remove("open");
+  function closePdf() {
+    modal.classList.remove("open");
     frame.src = "about:blank";
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  });
+    document.body.style.overflow = "";
+  }
+  document.getElementById("closeBtn").addEventListener("click", closePdf);
+  modal.addEventListener("click", (e) => { if (e.target === modal) closePdf(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePdf(); });
 </script>
 </body>
 </html>
